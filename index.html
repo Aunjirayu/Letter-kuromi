@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <title>Letter your</title>
+    <link rel="icon" type="image/png" href="letter.png">
+
+
+    <style>
+        body {
+    background: linear-gradient(135deg, #fff1e6, #fde2e4);
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-family: "TH Sarabun New", sans-serif;
+}
+
+
+        .scene {
+            position: relative;
+            width: 320px;
+            height: 260px;
+        }
+
+        .envelope {
+    width: 320px;
+    height: 220px;
+    background: #ffd6e8;   /* ชมพูอ่อน */
+    position: absolute;
+    bottom: 0;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: opacity 1s, transform 1s;
+    z-index: 2;
+}
+
+.flap {
+    position: absolute;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(
+        to bottom,
+        #ffd1e6,
+        #ffb3d9
+    );
+    clip-path: polygon(0 0, 50% 55%, 100% 0);
+    transform-origin: top;
+    transition: transform 0.6s;
+    box-shadow:
+        inset 0 -3px 6px rgba(255,255,255,0.6),
+        inset 0 6px 10px rgba(0,0,0,0.08);
+}
+
+
+        .envelope.open .flap {
+            transform: rotateX(180deg);
+        }
+
+        .envelope.fade {
+            opacity: 0;
+            transform: scale(0.9);
+            pointer-events: none;
+        }
+
+    .note {
+    width: 300px;
+    height: 200px;
+    background:
+        repeating-linear-gradient(
+            to bottom,
+            #fffaf0 0px,
+            #fffaf0 26px,
+            #f1e3d3 27px
+        );
+    position: absolute;
+    bottom: 0;
+    left: 10px;
+    padding: 24px 20px;
+    box-sizing: border-box;
+    border-radius: 10px;
+    text-align: left;
+    box-shadow: 
+        0 12px 30px rgba(0,0,0,0.15),
+        inset 0 0 0 1px rgba(0,0,0,0.05);
+    opacity: 0;
+    transform: translateY(40px);
+    transition: all 1s;
+    z-index: 1;
+}
+        .note.show {
+            opacity: 1;
+            transform: translateY(-40px);
+        }
+        .note.show {
+    opacity: 1;
+    transform: translateY(-40px);
+    animation: glow 2s ease-in-out infinite alternate;
+}
+
+.page {
+    position: absolute;
+    top: 24px;
+    left: 20px;
+    right: 20px;
+    opacity: 0;
+    transform: translateX(40px);
+    transition: all 0.5s ease;
+}
+
+.page.active {
+    opacity: 1;
+    transform: translateX(0);
+    z-index: 1;
+}
+
+
+.next-btn {
+    position: absolute;
+    bottom: 14px;
+    right: 16px;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: none;
+    background: #ffb3d9;
+    color: white;
+    font-size: 18px;
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    transition: transform 0.2s, background 0.2s;
+}
+
+.next-btn:hover {
+    transform: scale(1.1);
+    background: #ff8fc4;
+}
+.page-number {
+    position: absolute;
+    bottom: 18px;
+    left: 18px;
+    font-size: 14px;
+    color: #9c7a6b;
+    opacity: 0.8;
+}
+.page.lock {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;   /* กลางแนวตั้ง */
+    align-items: center;       /* กลางแนวนอน */
+    text-align: center;
+    
+}
+/* ===== ตัวการ์ตูนเกาะซอง ===== */
+.buddy {
+    position: absolute;
+    top: -28px;              /* โผล่จากด้านบนซอง */
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 5;
+    pointer-events: none;    /* ไม่บังการคลิก */
+    animation: peek 2.5s ease-in-out infinite;
+}
+
+/* หัว */
+.buddy .head {
+    width: 46px;
+    height: 46px;
+    background: #fff;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+}
+
+/* มือ */
+.buddy .hand {
+    width: 14px;
+    height: 18px;
+    background: #fff;
+    position: absolute;
+    top: 36px;
+    border-radius: 8px;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.12);
+}
+
+.buddy .hand.left {
+    left: -6px;
+    transform: rotate(-15deg);
+}
+
+.buddy .hand.right {
+    right: -6px;
+    transform: rotate(15deg);
+}
+
+/* ขยับเบา ๆ เหมือนแอบดู */
+@keyframes peek {
+    0%, 100% {
+        transform: translateX(-50%) translateY(0);
+    }
+    50% {
+        transform: translateX(-50%) translateY(-6px);
+    }
+}
+.keypad.clean {
+  display: grid;
+  grid-template-columns: repeat(3, 60px);
+  gap: 12px;
+  justify-content: center;
+  margin-top: 12px;
+}
+
+.keypad.clean button {
+  height: 56px;
+  border-radius: 50%;
+  border: none;
+  background: #ffd6e5;
+  font-size: 18px;
+  font-weight: bold;
+  color: #444;
+  box-shadow: 0 6px 14px rgba(0,0,0,0.15);
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s;
+}
+
+.keypad.clean button:active {
+  transform: scale(0.9);
+}
+
+.keypad.clean .delete {
+  background: #ffeef3;
+  font-size: 16px;
+}
+
+.keypad.clean .empty {
+  visibility: hidden;
+}
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 70px);
+  gap: 12px;
+  justify-content: center;
+  margin-top: 20px;
+}
+
+.keypad button {
+  width: 70px;
+  height: 70px;
+  font-size: 22px;
+  border: none;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 6px 15px rgba(0,0,0,0.15);
+  cursor: pointer;
+  transition: 0.15s;
+}
+
+.keypad button:active {
+  transform: scale(0.92);
+  box-shadow: 0 3px 8px rgba(0,0,0,0.2);
+}
+
+.keypad .empty {
+  background: transparent;
+  box-shadow: none;
+  cursor: default;
+}
+
+.keypad .del {
+  background: #ffe1e1;
+}
+
+.open-btn {
+  margin-top: 20px;
+  padding: 10px 30px;
+  font-size: 18px;
+  border: none;
+  border-radius: 20px;
+  background: #ff9eb5;
+  color: white;
+  cursor: pointer;
+  box-shadow: 0 5px 12px rgba(0,0,0,0.2);
+}
+.kuromi {
+  position: absolute;
+  width: 90px;
+  bottom: 140px;
+  left: 10px;
+  z-index: 3;
+  transition: all 1s ease;
+}
+
+/* ตอนเปิดซอง → คุโรมิหายไปพร้อมซอง */
+.envelope.fade ~ .kuromi {
+  opacity: 0;
+  transform: translateY(-20px) scale(0.8);
+}
+.kuromi.fade {
+  opacity: 0;
+  transform: translateY(-20px) scale(0.8);
+}
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  justify-items: center;
+  margin-top: 12px;
+}
+
+.keypad button {
+  width: 56px;          /* เล็กลง */
+  height: 56px;
+  border-radius: 14px;
+  border: none;
+  font-size: 18px;
+  font-weight: 500;
+  background: #f3ecf8;  /* ม่วงอ่อน */
+  color: #3a2b4f;       /* ม่วงเข้ม */
+  box-shadow: 
+    0 6px 15px rgba(80, 50, 120, 0.15);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.keypad button:active {
+  transform: scale(0.92);
+  background: #e6dbf2;
+}
+.keypad button:last-child {
+  background: #2f2a3d; /* ม่วงดำ */
+  color: #fff;
+}
+.open-btn {
+  margin-top: 16px;
+  width: 120px;
+  padding: 10px 0;
+  border-radius: 20px;
+  border: none;
+  background: linear-gradient(135deg, #ff8fb1, #c77dff);
+  color: white;
+  font-size: 16px;
+  box-shadow: 0 10px 25px rgba(199,125,255,0.35);
+  cursor: pointer;
+}
+
+.hint-text {
+  position: absolute;
+  bottom: -36px;           /* อยู่ใต้ซอง */
+  width: 100%;
+  text-align: center;
+  font-size: 18px;
+  color: #000000;          /* ม่วงคุโรมิ */
+  font-weight: 500;
+  animation: floatText 2s ease-in-out infinite;
+  opacity: 0.9;
+}
+@keyframes floatText {
+  0%   { transform: translateY(0); }
+  50%  { transform: translateY(-6px); }
+  100% { transform: translateY(0); }
+}
+
+    </style>
+</head>
+<body>
+
+<div class="scene">
+ <img src="kuromi1.png" class="kuromi">
+
+    <div class="envelope" onclick="openEnvelope()">
+        <div class="flap"></div>
+        
+        <div class="hint-text">เปิดดดใอ่อ้วน!</div>
+
+    </div>
+
+  <div class="note">
+    <div class="sticker">💖</div>
+
+    <!-- หน้า 1 -->
+    <div class="page active">
+        <h2>ถึงคนขี้วีน ✉️</h2>
+        <p>
+            เวลา 1 นาทีอ่านข้อความ<br>
+            ถ้าอ่านถึงตรงนี้ แสดงว่าขึ้นแล้ว 😄
+        </p>
+    </div>
+
+    <!-- หน้า 2 -->
+    <div class="page">
+        <h2>หน้าถัดไป 💌</h2>
+        <p>
+            จริง ๆ แล้ว…<br>
+            ขอบคุณที่ยังอ่านต่ออยู่นะ 😊
+        </p>
+    </div>
+
+   <div class="page-number">
+    <span id="pageNow">1</span> / <span id="pageTotal">2</span>
+</div>
+
+    <button class="next-btn" onclick="nextPage()">➜</button>
+</div>
+<div class="page lock">
+    <h2>ข้อความพิเศษ 🔒</h2>
+    <p>
+        หน้านี้ถูกล็อกไว้<br>
+        ใส่รหัสก่อนนะ 🙂
+    </p>
+
+   <div class="pin-container">
+  <div class="pin-boxes">
+    <span class="pin-box"></span>
+    <span class="pin-box"></span>
+    <span class="pin-box"></span>
+    <span class="pin-box"></span>
+  </div>
+
+  <div class="keypad">
+    <button onclick="pressKey(1)">1</button>
+    <button onclick="pressKey(2)">2</button>
+    <button onclick="pressKey(3)">3</button>
+
+    <button onclick="pressKey(4)">4</button>
+    <button onclick="pressKey(5)">5</button>
+    <button onclick="pressKey(6)">6</button>
+
+    <button onclick="pressKey(7)">7</button>
+    <button onclick="pressKey(8)">8</button>
+    <button onclick="pressKey(9)">9</button>
+
+    <button class="empty"></button>
+    <button onclick="pressKey(0)">0</button>
+    <button onclick="deleteKey()">⌫</button>
+  </div>
+
+  <button class="open-btn" onclick="checkPIN()">เปิด</button>
+</div>
+
+
+
+    <p id="secret" style="display:none;">
+        จริง ๆ แล้ว…<br>
+        เราอยากให้คุณยิ้มทุกครั้งที่เปิดเว็บนี้ 💖
+    </p>
+</div>
+
+
+<script>
+function openEnvelope() {
+    const env = document.querySelector('.envelope');
+    const note = document.querySelector('.note');
+
+    env.classList.add('open');
+
+    setTimeout(() => {
+        env.classList.add('fade');
+        note.classList.add('show');
+    }, 700);
+}
+let currentPage = 0;
+
+function nextPage() {
+    const pages = document.querySelectorAll('.page');
+    pages[currentPage].classList.remove('active');
+
+    currentPage = (currentPage + 1) % pages.length;
+    pages[currentPage].classList.add('active');
+}
+let pin = "";
+const correctPIN = "2212";
+const maxLength = 4;
+
+function pressKey(num) {
+  if (pin.length >= maxLength) return;
+  pin += num;
+  updateBoxes();
+}
+
+function deleteKey() {
+  pin = pin.slice(0, -1);
+  updateBoxes();
+}
+
+function updateBoxes() {
+  const boxes = document.querySelectorAll(".pin-box");
+  boxes.forEach((box, i) => {
+    box.textContent = pin[i] ? "●" : "";
+    box.classList.toggle("filled", !!pin[i]);
+  });
+}
+
+function checkPIN() {
+  if (pin === correctPIN) {
+    window.location.href = "gift.html";
+  } else {
+    alert("รหัสไม่ถูกนะ 🙂");
+    pin = "";
+    updateBoxes();
+  }
+}
+function openEnvelope() {
+  const env = document.querySelector('.envelope');
+  const note = document.querySelector('.note');
+  const kuromi = document.querySelector('.kuromi');
+
+  env.classList.add('open');
+
+  setTimeout(() => {
+    env.classList.add('fade');
+    kuromi.classList.add('fade');
+    note.classList.add('show');
+  }, 700);
+}
+function openEnvelope() {
+  const env = document.querySelector('.envelope');
+  const note = document.querySelector('.note');
+  const kuromi = document.querySelector('.kuromi');
+  const hint = document.querySelector('.hint-text');
+
+  env.classList.add('open');
+
+  setTimeout(() => {
+    env.classList.add('fade');
+    kuromi.classList.add('fade');
+    hint.style.opacity = 0;
+    note.classList.add('show');
+  }, 700);
+}
+
+
+</script>
+
+</body>
+</html>
